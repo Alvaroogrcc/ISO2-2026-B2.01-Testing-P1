@@ -55,7 +55,7 @@ El resultado depende de si alguna fecha es nula, de si la salida es anterior a l
 | Parámetro | Tipo | Clases de equivalencia | Valores seleccionados | nº |
 |---|---|---|---|---|
 | estadoFechas | Categórico | Ambas válidas, entrada nula, salida nula, ambas nulas | Ambas válidas, entrada nula, salida nula, ambas nulas | 4 |
-| minutos | `long` | (-∞,0), [0,30], (30,430], (430,1470], (1470,1870], (1870,2910], (2910,+∞) | Clase de equivalencia: -10, 15, 100, 800, 1600, 2500, 5000 / Valores límites: -1, 0, 30, 31, 430, 431, 1440, 1470, 1471, 1870, 1871, 2910, 2911 / Valor extremo: 10000 | 21 |
+| minutos | `long` | (-∞,0), [0,30], (30,430], (430,1470], (1470,1870], (1870,2910], (2910,+∞) | Clase de equivalencia: -10, 15, 100, 800, 1600, 2500, 5000 / Valores límites: -1, 0, 30, 31, 430, 431, 1440 (24 h), 1470, 1471, 1870, 1871, 2910, 2911 / Valor extremo: 10000 | 21 |
 | segundosSalida | `int` | 0, (0,60) | 0, 1, 59 | 3 |
 
 ## Apartado 5. Máximo de casos (n-wise)
@@ -73,7 +73,7 @@ Total: **66 casos posibles**. Cuando falta una fecha, no tiene sentido combinar 
 
 ## Apartado 6. Each use (24 casos)
 
-Cada valor seleccionado aparece al menos una vez: los 21 valores de `minutos`, los 4 estados de fechas y los 3 valores de segundos. Cuando una fecha es nula no se usan minutos ni segundos.
+Cada valor seleccionado aparece al menos una vez: los 21 valores de `minutos`, los 4 estados de fechas y los 3 valores de segundos. Los 21 valores de minutos se prueban con fechas válidas; los 3 estados con fechas nulas se añaden aparte, así que salen 24 casos. Cuando una fecha es nula no se usan minutos ni segundos.
 
 | # | estadoFechas | minutos | segundos | Esperado |
 |---|---|---|---|---|
@@ -108,18 +108,22 @@ Los casos 6 y 8 comprueban que los segundos no cambian el precio: 0 minutos y 59
 
 | Caso | Entrada | Salida | Esperado |
 |---|---|---|---|
-| B1 | 01/01/2026 00:00:00 | 31/12/2025 23:59:59 | Excepción (salida anterior) |
+| B1 | 01/01/2026 00:00:00 | 31/12/2025 23:59:59 | Excepción (salida anterior a la entrada) |
 | B2 | 01/01/2026 00:00:00 | 01/01/2026 00:00:01 | 0,00 € |
 | B3 | 01/01/2026 00:00:00 | 01/01/2026 00:30:59 | 0,00 € |
 | B4 | 01/01/2026 00:00:00 | 01/01/2026 00:31:00 | 0,05 € |
 | B5 | 31/12/2025 23:30:00 | 01/01/2026 00:40:00 | 2,00 € |
 | B6 | 29/02/2024 23:30:00 | 01/03/2024 00:40:00 | 2,00 € |
+| B7 | 01/01/2026 00:00:30 | 01/01/2026 00:00:29 | Excepción (salida anterior por 1 segundo) |
+| B8 | 31/01/2026 23:30:00 | 01/02/2026 00:40:00 | 2,00 € |
 
-Estos casos comprueban detalles fáciles de pasar por alto: segundos, cambio de año y año bisiesto. No forman parte de los conteos de cobertura.
+Estos casos comprueban detalles fáciles de pasar por alto: segundos, cambio de día, mes, año y año bisiesto. No forman parte de los conteos de cobertura.
 
 ## Apartado 7. Pairwise (28 casos)
 
 La pareja más exigente es `minutos` (7 clases) × `estadoFechas` (4 valores), que da 28 casos. Los segundos se alternan entre 0 y 1 para cubrir sus dos clases.
+
+Las filas con fechas nulas se mantienen para cubrir todas las parejas; en esos casos el método lanza la excepción antes de usar `minutos` y `segundos`.
 
 | # | estadoFechas | minutos | segundos | Esperado |
 |---|---|---|---|---|
@@ -163,6 +167,8 @@ Decisiones del código:
 - D5 = `minutos > 1440`
 - D6 = `costeDia > 20.0`
 
+Para cubrir las decisiones, cada una debe evaluarse verdadera y falsa al menos una vez.
+
 | # | estadoFechas | minutos | Esperado | Qué cubre |
 |---|---|---|---|---|
 | 1 | Entrada nula | — | Excepción | D1 = V |
@@ -174,7 +180,7 @@ Decisiones del código:
 | 7 | Ambas válidas | 1470 | 20,00 € | D5 = F, D6 = V |
 | 8 | Ambas válidas | 1471 | 20,05 € | D5 = V, D6 = F |
 | 9 | Ambas válidas | 1871 | 40,00 € | D5 = V, D6 = V |
-| 10 | Ambas válidas | 4320 | 60,00 € | D5 = V repetida, D6 = V |
+| 10 | Ambas válidas | 5000 | 80,00 € | D5 = V repetida, D6 = V |
 
 ## Apartado 9. MC/DC
 
@@ -209,12 +215,12 @@ D2–D6 son decisiones simples: basta con que se evalúen verdaderas y falsas al
 | 2 | Salida nula | — | Excepción | D1 (B verdadera) |
 | 3 | Ambas válidas | 0 | 0,00 € | D1 falsa, D2 falsa, D3 verdadera |
 | 4 | Ambas válidas | -1 | Excepción | D2 verdadera |
-| 5 | Ambas válidas | 31 | 0,05 € | D3, D5 y D6 falsas |
-| 6 | Ambas válidas | 431 | 20,00 € | D6 verdadera |
+| 5 | Ambas válidas | 31 | 0,05 € | D3, D5 y D6 falsas; D4 = V y F |
+| 6 | Ambas válidas | 431 | 20,00 € | D4 = V y F; D6 verdadera |
 | 7 | Ambas válidas | 1471 | 20,05 € | D5 verdadera |
 | 8 | Ambas válidas | 1871 | 40,00 € | D5 y D6 verdaderas |
 | 9 | Ambas válidas | 1600 | 26,50 € | segundo bloque sin tope |
-| 10 | Ambas válidas | 4320 | 60,00 € | varios bloques de 24 h |
+| 10 | Ambas válidas | 5000 | 80,00 € | varios bloques de 24 h |
 
 ## Apartado 10. Comentarios
 
@@ -224,7 +230,7 @@ D2–D6 son decisiones simples: basta con que se evalúen verdaderas y falsas al
 | MC/DC | 10 |
 | Each use | 24 |
 | Pairwise | 28 |
-| n-wise | 252 (66 posibles) |
+| n-wise | 252 teóricos (66 posibles) |
 
 Los resultados esperados están comprobados con el código actual de `AparcamientoApp.calcularCoste`.
 
@@ -233,5 +239,6 @@ Notas rápidas:
 - El cálculo usa minutos completos; los segundos no se cobran.
 - Si la salida es anterior aunque sea por 1 segundo, sí hay error.
 - Los topes de 20,00 € se aplican como lo hace ahora el código: en bloques de 1440 minutos después de quitar los 30 minutos gratis. Si se interpretara el tope por periodos de 24 h desde la entrada, algunos importes cambiarían (por ejemplo, 24 h 30 min daría 21,50 € en vez de 20,00 €). Aquí se documenta el comportamiento actual.
+- La interfaz de consola usa el formato `dd/MM/yyyy HH:mm`; para probar `calcularCoste` conviene crear los `LocalDateTime` directamente.
 - En JUnit conviene comparar los `double` con margen, por ejemplo `assertEquals(esperado, real, 0.001)`.
 - Es buena idea probar cambios de día, de mes y de año bisiesto.
