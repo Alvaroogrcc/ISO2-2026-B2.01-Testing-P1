@@ -73,6 +73,8 @@ Total: **66 casos posibles**. Cuando falta una fecha, no tiene sentido combinar 
 
 ## Apartado 6. Each use (24 casos)
 
+Se coge `minutos` porque es el parámetro con más valores (21). Los demás se van alternando para que aparezcan todos sus valores.
+
 Cada valor seleccionado aparece al menos una vez: los 21 valores de `minutos`, los 4 estados de fechas y los 3 valores de segundos. Los 21 valores de minutos se prueban con fechas válidas; los 3 estados con fechas nulas se añaden aparte, así que salen 24 casos. Cuando una fecha es nula no se usan minutos ni segundos.
 
 | # | estadoFechas | minutos | segundos | Esperado |
@@ -121,7 +123,7 @@ Estos casos comprueban detalles fáciles de pasar por alto: segundos, cambio de 
 
 ## Apartado 7. Pairwise (28 casos)
 
-La pareja más exigente es `minutos` (7 clases) × `estadoFechas` (4 valores), que da 28 casos. Los segundos se alternan entre 0 y 1 para cubrir sus dos clases.
+La pareja con más combinaciones es `minutos` (7 clases) × `estadoFechas` (4 valores), así que el mínimo son 7 × 4 = 28 casos. Cada fila combina una clase de minutos con un estado de fechas. La variable `segundosSalida` se alterna entre sus dos clases para que aparezca en distintas combinaciones.
 
 Las filas con fechas nulas se mantienen para cubrir todas las parejas; en esos casos el método lanza la excepción antes de usar `minutos` y `segundos`.
 
@@ -167,7 +169,7 @@ Decisiones del código:
 - D5 = `minutos > 1440`
 - D6 = `costeDia > 20.0`
 
-Para cubrir las decisiones, cada una debe evaluarse verdadera y falsa al menos una vez.
+Para cubrir las decisiones, cada una debe evaluarse verdadera y falsa al menos una vez. Como muchas decisiones terminan en un `return` o cambian el flujo, algunos casos cubren varias a la vez.
 
 | # | estadoFechas | minutos | Esperado | Qué cubre |
 |---|---|---|---|---|
@@ -185,6 +187,8 @@ Para cubrir las decisiones, cada una debe evaluarse verdadera y falsa al menos u
 ## Apartado 9. MC/DC
 
 ### D1: `entrada == null o salida == null`
+
+Elegimos 3 filas: la base `F,F` y una por cada condición que hace verdadera la decisión.
 
 | A: entrada nula | B: salida nula | Resultado | Sirve para |
 |---|---|---|---|
@@ -233,12 +237,3 @@ D2–D6 son decisiones simples: basta con que se evalúen verdaderas y falsas al
 | n-wise | 252 teóricos (66 posibles) |
 
 Los resultados esperados están comprobados con el código actual de `AparcamientoApp.calcularCoste`.
-
-Notas rápidas:
-
-- El cálculo usa minutos completos; los segundos no se cobran.
-- Si la salida es anterior aunque sea por 1 segundo, sí hay error.
-- Los topes de 20,00 € se aplican como lo hace ahora el código: en bloques de 1440 minutos después de quitar los 30 minutos gratis. Si se interpretara el tope por periodos de 24 h desde la entrada, algunos importes cambiarían (por ejemplo, 24 h 30 min daría 21,50 € en vez de 20,00 €). Aquí se documenta el comportamiento actual.
-- La interfaz de consola usa el formato `dd/MM/yyyy HH:mm`; para probar `calcularCoste` conviene crear los `LocalDateTime` directamente.
-- En JUnit conviene comparar los `double` con margen, por ejemplo `assertEquals(esperado, real, 0.001)`.
-- Es buena idea probar cambios de día, de mes y de año bisiesto.
